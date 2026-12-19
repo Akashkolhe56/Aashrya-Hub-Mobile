@@ -16,7 +16,7 @@ void main() {
   });
 
   test('PortfolioOverview and BillModel parse backend JSON payloads cleanly', () {
-    final overview = PortfolioOverview.fromJson({
+    final overview = PortfolioOverview.fromJson(const {
       'totalProperties': 3,
       'totalUnits': 12,
       'occupiedUnits': 9,
@@ -32,7 +32,7 @@ void main() {
     expect(overview.activeTenants, 9);
     expect(overview.totalCollectedPaise, 7500000);
 
-    final bill = BillModel.fromJson({
+    final bill = BillModel.fromJson(const {
       'id': 'bill_1',
       'billNumber': 'AH-2026-001',
       'dueDate': '2026-05-15',
@@ -48,7 +48,7 @@ void main() {
   });
 
   test('Expense, Maintenance, Messaging, GatewayAccount, and Deposit models parse backend JSON cleanly', () {
-    final expense = ExpenseModel.fromJson({
+    final expense = ExpenseModel.fromJson(const {
       'id': 'exp_1',
       'categoryId': 'cat_repairs',
       'amountPaise': 250000,
@@ -60,7 +60,7 @@ void main() {
     expect(expense.amountPaise, 250000);
     expect(expense.propertyName, 'Ganga Residency');
 
-    final ticket = MaintenanceModel.fromJson({
+    final ticket = MaintenanceModel.fromJson(const {
       'id': 'mnt_1',
       'title': 'Leaking pipe',
       'category': 'PLUMBING',
@@ -80,7 +80,7 @@ void main() {
     expect(ticket.comments.length, 1);
     expect(ticket.status, 'IN_PROGRESS');
 
-    final conv = ConversationModel.fromJson({
+    final conv = ConversationModel.fromJson(const {
       'id': 'conv_1',
       'tenancyId': 'ten_1',
       'subject': 'May Bill Query',
@@ -88,7 +88,7 @@ void main() {
     });
     expect(conv.unreadCount, 2);
 
-    final gw = GatewayAccountModel.fromJson({
+    final gw = GatewayAccountModel.fromJson(const {
       'id': 'gw_1',
       'provider': 'CASHFREE',
       'accountHolderName': 'Aarav Sharma',
@@ -101,7 +101,7 @@ void main() {
     expect(gw.isGatewayVerified, isTrue);
     expect(gw.bankAccountLast4, '9012');
 
-    final dep = DepositModel.fromJson({
+    final dep = DepositModel.fromJson(const {
       'id': 'dep_1',
       'expectedAmountPaise': 2400000,
       'heldAmountPaise': 2400000,
