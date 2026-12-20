@@ -23,7 +23,7 @@ val strictReleaseSigning =
 
 android {
     namespace = "in.aashryahub.app"
-    compileSdk = 34
+    compileSdk = 35
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

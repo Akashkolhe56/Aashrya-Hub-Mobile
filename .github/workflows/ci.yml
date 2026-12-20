@@ -43,16 +43,25 @@ jobs:
           flutter analyze
           flutter test
 
-      - name: Verify Android APK build
-        if: github.event_name != 'workflow_dispatch' || inputs.build_type == 'apk'
+      - name: Verify Android APK & Play Store AAB builds
+        if: github.event_name != 'workflow_dispatch'
         run: |
-          API_URL="${{ inputs.api_base_url || 'https://api.aashryahub.in/api/v1' }}"
-          APP_ENV="${{ inputs.app_env || 'staging' }}"
-          ENABLE_FCM="${{ inputs.enable_fcm || 'false' }}"
           flutter build apk --release \
-            --dart-define=APP_ENV="$APP_ENV" \
-            --dart-define=API_BASE_URL="$API_URL" \
-            --dart-define=ENABLE_FCM="$ENABLE_FCM"
+            --dart-define=APP_ENV=staging \
+            --dart-define=API_BASE_URL=https://api.aashryahub.in/api/v1 \
+            --dart-define=ENABLE_FCM=false
+          flutter build appbundle --release \
+            --dart-define=APP_ENV=staging \
+            --dart-define=API_BASE_URL=https://api.aashryahub.in/api/v1 \
+            --dart-define=ENABLE_FCM=false
+
+      - name: Build Android APK (manual workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'apk'
+        run: |
+          flutter build apk --release \
+            --dart-define=APP_ENV="${{ inputs.app_env || 'staging' }}" \
+            --dart-define=API_BASE_URL="${{ inputs.api_base_url }}" \
+            --dart-define=ENABLE_FCM="${{ inputs.enable_fcm || 'false' }}"
 
       - name: Build Play Store AAB (manual workflow_dispatch)
         if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'aab'

@@ -387,7 +387,10 @@ class _OwnerPropertyDetailScreenState extends ConsumerState<OwnerPropertyDetailS
     final rawUnits = (_dashboard?['units'] as List<dynamic>?) ?? const [];
     final units = rawUnits.map((e) => UnitModel.fromJson(e as Map<String, dynamic>)).toList();
     final rawFacilities = (propJson['warehouseFacilities'] as List<dynamic>?) ?? const [];
-    final financials = (_dashboard?['financials'] as Map<String, dynamic>?) ?? const {};
+    final financials =
+        (_dashboard?['stats'] as Map<String, dynamic>?) ??
+        (_dashboard?['financials'] as Map<String, dynamic>?) ??
+        const {};
 
     return Scaffold(
       appBar: AppBar(
@@ -446,7 +449,7 @@ class _OwnerPropertyDetailScreenState extends ConsumerState<OwnerPropertyDetailS
                               Text('${property.addressLine1}, ${property.city}, ${property.state}'),
                               const SizedBox(height: 4),
                               Text(
-                                'Outstanding: ${formatInrFromPaise((financials['totalOutstandingPaise'] as num?)?.toInt())} · Expenses: ${formatInrFromPaise((financials['expensesTotalPaise'] as num?)?.toInt())}',
+                                'Outstanding: ${formatInrFromPaise((financials['totalOutstandingPaise'] as num?)?.toInt())} · Expenses: ${formatInrFromPaise(((financials['totalExpensesPaise'] ?? financials['expensesTotalPaise']) as num?)?.toInt())}',
                                 style: const TextStyle(color: AppColors.slate, fontSize: 12),
                               ),
                               if (property.category == 'WAREHOUSE' && property.totalAreaSqft != null) ...[

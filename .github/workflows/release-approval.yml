@@ -1,0 +1,81 @@
+name: Mobile Store Release Gate (Manual Approval)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Verified HTTPS Backend API URL (e.g. https://api.aashryahub.in/api/v1)"
+        required: true
+        default: "https://api.aashryahub.in/api/v1"
+      enable_fcm:
+        description: "Enable Firebase Push Notifications (requires google-services.json & GoogleService-Info.plist)"
+        required: false
+        default: "true"
+
+jobs:
+  android-signed-release:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+      - name: Verify production signing secrets present
+        run: |
+          if [ -z "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ] || [ -z "${{ secrets.ANDROID_KEY_ALIAS }}" ]; then
+            echo "ERROR: Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD in GitHub Environment 'production'."
+            exit 1
+          fi
+      - name: Decode upload keystore & write key.properties
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/upload-keystore.jks
+          printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=../upload-keystore.jks\n" \
+            "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" \
+            "${{ secrets.ANDROID_KEY_PASSWORD }}" \
+            "${{ secrets.ANDROID_KEY_ALIAS }}" > android/key.properties
+      - name: Build strictly signed Android Release AAB & APK
+        env:
+          ANDROID_STRICT_SIGNING: "true"
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build appbundle --release \
+            --dart-define=APP_ENV=production \
+            --dart-define=API_BASE_URL="${{ inputs.api_base_url }}" \
+            --dart-define=ENABLE_FCM="${{ inputs.enable_fcm }}"
+          flutter build apk --release \
+            --dart-define=APP_ENV=production \
+            --dart-define=API_BASE_URL="${{ inputs.api_base_url }}" \
+            --dart-define=ENABLE_FCM="${{ inputs.enable_fcm }}"
+      - name: Cleanup keystore artifacts
+        if: always()
+        run: rm -f android/upload-keystore.jks android/key.properties
+      - name: Upload signed Play Store AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: aashrya-hub-playstore-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+
+  ios-release-verify:
+    runs-on: macos-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+      - name: Build unsigned Runner archive for Apple distribution verification
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign \
+            --dart-define=APP_ENV=production \
+            --dart-define=API_BASE_URL="${{ inputs.api_base_url }}" \
+            --dart-define=ENABLE_FCM="${{ inputs.enable_fcm }}"
