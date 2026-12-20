@@ -118,8 +118,28 @@ class _OwnerOperationsTabState extends ConsumerState<OwnerOperationsTab> {
             runSpacing: 8,
             children: [
               ActionChip(
+                avatar: const Icon(Icons.people_outline, size: 18),
+                label: const Text('Tenants & Leases'),
+                onPressed: () => context.push('/owner/tenancies'),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.analytics_outlined, size: 18),
+                label: const Text('Reports'),
+                onPressed: () => context.push('/owner/reports'),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.folder_outlined, size: 18),
+                label: const Text('Documents'),
+                onPressed: () => context.push('/owner/documents'),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.electric_meter_outlined, size: 18),
+                label: const Text('Meters'),
+                onPressed: () => context.push('/owner/meters'),
+              ),
+              ActionChip(
                 avatar: const Icon(Icons.account_balance_outlined, size: 18),
-                label: const Text('Rent Collection Setup'),
+                label: const Text('Rent Collection'),
                 onPressed: () => context.push('/owner/rent-collection'),
               ),
               ActionChip(
@@ -269,7 +289,14 @@ class _OwnerOperationsTabState extends ConsumerState<OwnerOperationsTab> {
                               child: const Text('Approve'),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => context.push('/tenancies/${t.id}'),
+                              child: const Text('Inspect'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: OutlinedButton(
                               onPressed: () async {

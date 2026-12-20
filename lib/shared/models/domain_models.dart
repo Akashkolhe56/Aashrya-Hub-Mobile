@@ -157,7 +157,16 @@ class PropertyModel {
     required this.addressLine1,
     required this.city,
     required this.state,
+    this.postalCode,
+    this.country = 'IN',
+    this.description,
+    this.status = 'ACTIVE',
     this.totalAreaSqft,
+    this.measurementUnit,
+    this.availableAreaSqft,
+    this.leasedAreaSqft,
+    this.powerAvailability,
+    this.loadingFacilities,
   });
 
   final String id;
@@ -167,10 +176,20 @@ class PropertyModel {
   final String addressLine1;
   final String city;
   final String state;
+  final String? postalCode;
+  final String country;
+  final String? description;
+  final String status;
   final num? totalAreaSqft;
+  final String? measurementUnit;
+  final num? availableAreaSqft;
+  final num? leasedAreaSqft;
+  final String? powerAvailability;
+  final String? loadingFacilities;
 
   factory PropertyModel.fromJson(Map<String, dynamic> json) {
     final wh = json['warehouseSummary'] as Map<String, dynamic>?;
+    final whDetails = json['warehouseDetails'] as Map<String, dynamic>?;
     return PropertyModel(
       id: (json['id'] as String?) ?? '',
       name: (json['name'] as String?) ?? '',
@@ -179,7 +198,16 @@ class PropertyModel {
       addressLine1: (json['addressLine1'] as String?) ?? '',
       city: (json['city'] as String?) ?? '',
       state: (json['state'] as String?) ?? '',
-      totalAreaSqft: (json['totalAreaSqft'] ?? wh?['totalArea']) as num?,
+      postalCode: json['postalCode'] as String?,
+      country: (json['country'] as String?) ?? 'IN',
+      description: json['description'] as String?,
+      status: (json['status'] as String?) ?? 'ACTIVE',
+      totalAreaSqft: (json['totalAreaSqft'] ?? json['totalAreaValue'] ?? wh?['totalArea'] ?? whDetails?['totalArea']) as num?,
+      measurementUnit: (json['totalAreaUnit'] ?? wh?['measurementUnit'] ?? whDetails?['measurementUnit']) as String?,
+      availableAreaSqft: (wh?['availableArea'] ?? whDetails?['availableArea']) as num?,
+      leasedAreaSqft: (wh?['leasedArea'] ?? whDetails?['leasedArea']) as num?,
+      powerAvailability: whDetails?['powerAvailability'] as String?,
+      loadingFacilities: whDetails?['loadingUnloadingFacilities'] as String?,
     );
   }
 }
@@ -193,8 +221,15 @@ class UnitModel {
     required this.occupancyStatus,
     required this.monthlyRentPaise,
     required this.securityDepositPaise,
+    this.electricityRatePaise = 0,
+    this.maintenanceChargePaise = 0,
+    this.occupancyCapacity = 1,
+    this.isDivisible = false,
+    this.commercialUsageCategory,
+    this.description,
     this.floor,
     this.areaSqft,
+    this.areaUnit,
     this.activeInvitationCode,
   });
 
@@ -204,8 +239,15 @@ class UnitModel {
   final String occupancyStatus;
   final int monthlyRentPaise;
   final int securityDepositPaise;
+  final int electricityRatePaise;
+  final int maintenanceChargePaise;
+  final int occupancyCapacity;
+  final bool isDivisible;
+  final String? commercialUsageCategory;
+  final String? description;
   final String? floor;
   final num? areaSqft;
+  final String? areaUnit;
   final String? activeInvitationCode;
 
   factory UnitModel.fromJson(Map<String, dynamic> json) {
@@ -216,8 +258,15 @@ class UnitModel {
       occupancyStatus: (json['occupancyStatus'] as String?) ?? 'VACANT',
       monthlyRentPaise: (json['monthlyRentPaise'] as num?)?.toInt() ?? 0,
       securityDepositPaise: (json['securityDepositPaise'] as num?)?.toInt() ?? 0,
+      electricityRatePaise: (json['electricityRatePaise'] as num?)?.toInt() ?? 0,
+      maintenanceChargePaise: (json['maintenanceChargePaise'] as num?)?.toInt() ?? 0,
+      occupancyCapacity: (json['occupancyCapacity'] as num?)?.toInt() ?? 1,
+      isDivisible: json['isDivisible'] == true || json['isDivisible'] == 1,
+      commercialUsageCategory: json['commercialUsageCategory'] as String?,
+      description: json['description'] as String?,
       floor: (json['floorLabel'] ?? json['floor']) as String?,
       areaSqft: (json['areaValue'] ?? json['areaSqft']) as num?,
+      areaUnit: json['areaUnit'] as String?,
       activeInvitationCode: json['activeInvitationCode'] as String?,
     );
   }
@@ -233,6 +282,13 @@ class TenancyModel {
     required this.joiningDate,
     required this.monthlyRentPaise,
     required this.securityDepositPaise,
+    this.tenantId,
+    this.tenantEmail,
+    this.tenantPhone,
+    this.leaseStartDate,
+    this.leaseEndDate,
+    this.billingDayOfMonth,
+    this.moveOutDate,
     this.nextDueDate,
     this.propertyName,
     this.unitNumber,
@@ -246,24 +302,41 @@ class TenancyModel {
   final String joiningDate;
   final int monthlyRentPaise;
   final int securityDepositPaise;
+  final String? tenantId;
+  final String? tenantEmail;
+  final String? tenantPhone;
+  final String? leaseStartDate;
+  final String? leaseEndDate;
+  final int? billingDayOfMonth;
+  final String? moveOutDate;
   final String? nextDueDate;
   final String? propertyName;
   final String? unitNumber;
   final String? tenantName;
 
   factory TenancyModel.fromJson(Map<String, dynamic> json) {
+    final tenantObj = json['tenant'] as Map<String, dynamic>?;
+    final unitObj = json['unit'] as Map<String, dynamic>?;
+    final propObj = json['property'] as Map<String, dynamic>?;
     return TenancyModel(
       id: (json['id'] as String?) ?? '',
-      propertyId: (json['propertyId'] as String?) ?? '',
-      unitId: (json['unitId'] as String?) ?? '',
+      propertyId: ((json['propertyId'] ?? propObj?['id']) as String?) ?? '',
+      unitId: ((json['unitId'] ?? unitObj?['id']) as String?) ?? '',
       status: (json['status'] as String?) ?? '',
       joiningDate: (json['joiningDate'] as String?) ?? '',
       monthlyRentPaise: (json['monthlyRentPaise'] as num?)?.toInt() ?? 0,
       securityDepositPaise: (json['securityDepositPaise'] as num?)?.toInt() ?? 0,
+      tenantId: (json['tenantId'] ?? tenantObj?['id']) as String?,
+      tenantEmail: (json['tenantEmail'] ?? tenantObj?['email']) as String?,
+      tenantPhone: (json['tenantPhone'] ?? tenantObj?['phone']) as String?,
+      leaseStartDate: json['leaseStartDate'] as String?,
+      leaseEndDate: json['leaseEndDate'] as String?,
+      billingDayOfMonth: (json['billingDayOfMonth'] as num?)?.toInt(),
+      moveOutDate: json['moveOutDate'] as String?,
       nextDueDate: json['nextDueDate'] as String?,
-      propertyName: json['propertyName'] as String?,
-      unitNumber: (json['unitCode'] ?? json['unitNumber']) as String?,
-      tenantName: json['tenantName'] as String?,
+      propertyName: (json['propertyName'] ?? propObj?['name']) as String?,
+      unitNumber: (json['unitCode'] ?? json['unitNumber'] ?? unitObj?['unitCode']) as String?,
+      tenantName: (json['tenantName'] ?? tenantObj?['fullName']) as String?,
     );
   }
 }
@@ -839,6 +912,143 @@ class SupportTicketModel {
       status: (json['status'] as String?) ?? 'OPEN',
       createdAt: (json['createdAt'] as String?) ?? '',
       adminNotes: json['adminNotes'] as String?,
+    );
+  }
+}
+
+@immutable
+class BillItemModel {
+  const BillItemModel({
+    required this.id,
+    required this.itemType,
+    required this.description,
+    required this.quantity,
+    required this.unitRatePaise,
+    required this.amountPaise,
+  });
+
+  final String id;
+  final String itemType;
+  final String description;
+  final num quantity;
+  final int unitRatePaise;
+  final int amountPaise;
+
+  factory BillItemModel.fromJson(Map<String, dynamic> json) {
+    return BillItemModel(
+      id: (json['id'] as String?) ?? '',
+      itemType: (json['itemType'] as String?) ?? 'EXTRA_CHARGE',
+      description: (json['description'] as String?) ?? '',
+      quantity: (json['quantity'] as num?) ?? 1,
+      unitRatePaise: (json['unitRatePaise'] as num?)?.toInt() ?? 0,
+      amountPaise: (json['amountPaise'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+@immutable
+class BillDetailModel {
+  const BillDetailModel({
+    required this.bill,
+    required this.billingPeriodStart,
+    required this.billingPeriodEnd,
+    required this.subtotalPaise,
+    required this.taxPaise,
+    required this.discountPaise,
+    required this.previousOutstandingPaise,
+    required this.items,
+    required this.payments,
+  });
+
+  final BillModel bill;
+  final String billingPeriodStart;
+  final String billingPeriodEnd;
+  final int subtotalPaise;
+  final int taxPaise;
+  final int discountPaise;
+  final int previousOutstandingPaise;
+  final List<BillItemModel> items;
+  final List<PaymentModel> payments;
+
+  factory BillDetailModel.fromJson(Map<String, dynamic> json) {
+    final rawItems = (json['items'] as List<dynamic>?) ?? const [];
+    final rawPayments = (json['payments'] as List<dynamic>?) ?? const [];
+    return BillDetailModel(
+      bill: BillModel.fromJson(json),
+      billingPeriodStart: (json['billingPeriodStart'] as String?) ?? '',
+      billingPeriodEnd: (json['billingPeriodEnd'] as String?) ?? '',
+      subtotalPaise: (json['subtotalPaise'] as num?)?.toInt() ?? 0,
+      taxPaise: (json['taxPaise'] as num?)?.toInt() ?? 0,
+      discountPaise: (json['discountPaise'] as num?)?.toInt() ?? 0,
+      previousOutstandingPaise: (json['previousOutstandingPaise'] as num?)?.toInt() ?? 0,
+      items: rawItems.map((e) => BillItemModel.fromJson(e as Map<String, dynamic>)).toList(),
+      payments: rawPayments.map((e) => PaymentModel.fromJson(e as Map<String, dynamic>)).toList(),
+    );
+  }
+}
+
+@immutable
+class ElectricityMeterModel {
+  const ElectricityMeterModel({
+    required this.id,
+    required this.unitId,
+    required this.meterNumber,
+    required this.label,
+    required this.ratePerUnitPaise,
+    this.unitCode,
+    this.propertyName,
+  });
+
+  final String id;
+  final String unitId;
+  final String meterNumber;
+  final String label;
+  final int ratePerUnitPaise;
+  final String? unitCode;
+  final String? propertyName;
+
+  factory ElectricityMeterModel.fromJson(Map<String, dynamic> json) {
+    return ElectricityMeterModel(
+      id: (json['id'] as String?) ?? '',
+      unitId: (json['unitId'] as String?) ?? '',
+      meterNumber: (json['meterNumber'] as String?) ?? '',
+      label: (json['label'] as String?) ?? 'Main Meter',
+      ratePerUnitPaise: (json['ratePerUnitPaise'] as num?)?.toInt() ?? 0,
+      unitCode: json['unitCode'] as String?,
+      propertyName: json['propertyName'] as String?,
+    );
+  }
+}
+
+@immutable
+class MeterReadingModel {
+  const MeterReadingModel({
+    required this.id,
+    required this.readingDate,
+    required this.previousReading,
+    required this.currentReading,
+    required this.unitsConsumed,
+    required this.ratePerUnitPaise,
+    required this.totalChargePaise,
+  });
+
+  final String id;
+  final String readingDate;
+  final num previousReading;
+  final num currentReading;
+  final num unitsConsumed;
+  final int ratePerUnitPaise;
+  final int totalChargePaise;
+
+  factory MeterReadingModel.fromJson(Map<String, dynamic> json) {
+    return MeterReadingModel(
+      id: (json['id'] as String?) ?? '',
+      readingDate: (json['readingDate'] as String?) ?? '',
+      previousReading: (json['previousReading'] as num?) ?? 0,
+      currentReading: (json['currentReading'] as num?) ?? 0,
+      unitsConsumed: (json['unitsConsumed'] as num?) ?? 0,
+      ratePerUnitPaise: (json['ratePerUnitPaise'] as num?)?.toInt() ?? 0,
+      totalChargePaise: (json['totalChargePaise'] as num?)?.toInt() ?? 0,
     );
   }
 }

@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../features/bills/presentation/bill_detail_screen.dart';
+import '../features/bills/presentation/electricity_meters_screen.dart';
+import '../features/documents/presentation/owner_documents_screen.dart';
+import '../features/reports/presentation/owner_reports_screen.dart';
+import '../features/tenancies/presentation/owner_tenancies_screen.dart';
+import '../features/tenancies/presentation/tenancy_detail_screen.dart';
 import '../core/providers/core_providers.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -95,6 +101,34 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/owner/rent-collection',
         builder: (_, __) => const OwnerRentCollectionScreen(),
+      ),
+      GoRoute(
+        path: '/owner/tenancies',
+        builder: (_, __) => const OwnerTenanciesScreen(),
+      ),
+      GoRoute(
+        path: '/owner/documents',
+        builder: (_, __) => const DocumentsVaultScreen(),
+      ),
+      GoRoute(
+        path: '/owner/meters',
+        builder: (_, __) => const ElectricityMetersScreen(),
+      ),
+      GoRoute(
+        path: '/owner/reports',
+        builder: (_, __) => const OwnerReportsScreen(),
+      ),
+      GoRoute(
+        path: '/tenancies/:tenancyId',
+        builder: (_, state) => TenancyDetailScreen(
+          tenancyId: state.pathParameters['tenancyId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/bills/:billId',
+        builder: (_, state) => BillDetailScreen(
+          billId: state.pathParameters['billId'] ?? '',
+        ),
       ),
       GoRoute(
         path: '/tenant',

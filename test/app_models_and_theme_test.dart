@@ -140,6 +140,44 @@ void main() {
       'expiresAt': '2026-07-01T00:00:00Z',
     });
     expect(sess.isCurrent, isTrue);
+
+    final billDetail = BillDetailModel.fromJson(const {
+      'id': 'bill_1',
+      'billNumber': 'ASH-202606-ABC',
+      'dueDate': '2026-06-15',
+      'status': 'PUBLISHED',
+      'billingPeriodStart': '2026-05-15',
+      'billingPeriodEnd': '2026-06-14',
+      'subtotalPaise': 900000,
+      'taxPaise': 0,
+      'discountPaise': 0,
+      'previousOutstandingPaise': 0,
+      'totalAmountPaise': 900000,
+      'paidAmountPaise': 0,
+      'balancePaise': 900000,
+      'items': [
+        {
+          'id': 'bi_1',
+          'itemType': 'BASE_RENT',
+          'description': 'Monthly Rent',
+          'quantity': 1,
+          'unitRatePaise': 900000,
+          'amountPaise': 900000,
+        },
+      ],
+      'payments': [],
+    });
+    expect(billDetail.items.length, 1);
+    expect(billDetail.items.first.amountPaise, 900000);
+
+    final meter = ElectricityMeterModel.fromJson(const {
+      'id': 'mtr_1',
+      'unitId': 'unit_1',
+      'meterNumber': 'MTR-101',
+      'label': 'Main Meter',
+      'ratePerUnitPaise': 800,
+    });
+    expect(meter.meterNumber, 'MTR-101');
   });
 
   testWidgets('LoginScreen renders email/phone fields and Sign In button', (tester) async {

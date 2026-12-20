@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
@@ -38,6 +39,8 @@ class _OwnerRentCollectionScreenState extends ConsumerState<OwnerRentCollectionS
   final _ifscCtrl = TextEditingController();
   final _bankCtrl = TextEditingController();
   final _upiCtrl = TextEditingController();
+  String? _customUpiQrDocId;
+  String? _customUpiQrFilename;
   bool _saving = false;
 
   @override
@@ -50,15 +53,56 @@ class _OwnerRentCollectionScreenState extends ConsumerState<OwnerRentCollectionS
     super.dispose();
   }
 
+  Future<void> _uploadCustomQr() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['png', 'jpg', 'jpeg', 'webp'],
+    );
+    if (picked == null || picked.files.single.path == null) return;
+    final f = picked.files.single;
+    try {
+      final res = await ref.read(apiClientProvider).uploadMultipart(
+        '/documents/upload',
+        filePath: f.path!,
+        fileName: f.name,
+        fields: const {'category': 'UPI_QR_IMAGE'},
+      );
+      final doc = (res['document'] as Map<String, dynamic>?) ?? const {};
+      if (mounted) {
+        setState(() {
+          _customUpiQrDocId = doc['id'] as String?;
+          _customUpiQrFilename = f.name;
+        });
+      }
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   Future<void> _submitSetup() async {
+    final acc = _accCtrl.text.trim();
+    final ifsc = _ifscCtrl.text.trim().toUpperCase();
+    if (!RegExp(r'^\d{6,18}$').hasMatch(acc)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Bank account number must be 6 to 18 digits.')),
+      );
+      return;
+    }
+    if (!RegExp(r'^[A-Z]{4}0[A-Z0-9]{6}$').hasMatch(ifsc)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid 11-character Indian IFSC code.')),
+      );
+      return;
+    }
     setState(() => _saving = true);
     try {
       await ref.read(apiClientProvider).post('/payment-collection/setup', data: {
         'accountHolderName': _holderCtrl.text.trim(),
-        'bankAccountNumber': _accCtrl.text.trim(),
-        'bankIfsc': _ifscCtrl.text.trim().toUpperCase(),
+        'bankAccountNumber': acc,
+        'bankIfsc': ifsc,
         'bankName': _bankCtrl.text.trim(),
         if (_upiCtrl.text.trim().isNotEmpty) 'upiId': _upiCtrl.text.trim(),
+        if (_customUpiQrDocId != null) 'customUpiQrDocumentId': _customUpiQrDocId,
       });
       ref.invalidate(ownerPaymentCollectionProvider);
       if (mounted) {
@@ -170,6 +214,16 @@ class _OwnerRentCollectionScreenState extends ConsumerState<OwnerRentCollectionS
                       TextField(
                         controller: _upiCtrl,
                         decoration: const InputDecoration(labelText: 'UPI ID (Optional, e.g. name@bank)'),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _uploadCustomQr,
+                        icon: const Icon(Icons.qr_code_2_rounded),
+                        label: Text(
+                          _customUpiQrFilename == null
+                              ? 'Upload Direct UPI QR Image (Optional)'
+                              : 'QR Uploaded: $_customUpiQrFilename',
+                        ),
                       ),
                       const SizedBox(height: 14),
                       FilledButton(

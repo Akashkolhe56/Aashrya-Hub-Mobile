@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
@@ -39,6 +40,8 @@ class _OwnerExpensesScreenState extends ConsumerState<OwnerExpensesScreen> {
     String? selectedPropId = properties.isNotEmpty ? properties.first.id : null;
     String? selectedCatId = categories.isNotEmpty ? categories.first.id : null;
     String paymentMethod = 'UPI';
+    String? receiptDocId;
+    String? receiptFileName;
     final amtCtrl = TextEditingController();
     final descCtrl = TextEditingController();
 
@@ -95,6 +98,39 @@ class _OwnerExpensesScreenState extends ConsumerState<OwnerExpensesScreen> {
                   controller: descCtrl,
                   decoration: const InputDecoration(labelText: 'Description'),
                 ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await FilePicker.platform.pickFiles(
+                      type: FileType.custom,
+                      allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+                    );
+                    if (picked == null || picked.files.single.path == null) return;
+                    final f = picked.files.single;
+                    try {
+                      final res = await ref.read(apiClientProvider).uploadMultipart(
+                        '/documents/upload',
+                        filePath: f.path!,
+                        fileName: f.name,
+                        fields: {
+                          'category': 'EXPENSE_RECEIPT',
+                          if (selectedPropId != null) 'propertyId': selectedPropId!,
+                        },
+                      );
+                      final doc = (res['document'] as Map<String, dynamic>?) ?? const {};
+                      setSheetState(() {
+                        receiptDocId = doc['id'] as String?;
+                        receiptFileName = f.name;
+                      });
+                    } on ApiException catch (e) {
+                      if (ctx.mounted) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(e.message)));
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.attach_file_rounded),
+                  label: Text(receiptFileName == null ? 'Attach Receipt (Optional)' : 'Attached: $receiptFileName'),
+                ),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () async {
@@ -113,6 +149,7 @@ class _OwnerExpensesScreenState extends ConsumerState<OwnerExpensesScreen> {
                         'expenseDate': DateTime.now().toIso8601String().substring(0, 10),
                         'paymentMethod': paymentMethod,
                         'description': descCtrl.text.trim(),
+                        if (receiptDocId != null) 'receiptDocumentId': receiptDocId,
                       });
                       if (ctx.mounted) Navigator.pop(ctx, true);
                     } on ApiException catch (e) {
