@@ -155,6 +155,24 @@ class ApiClient {
     return _unwrap(() => _dio.delete<Map<String, dynamic>>(path));
   }
 
+  Future<List<int>> getBytes(String path, {Map<String, dynamic>? query}) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        queryParameters: query,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return response.data ?? const [];
+    } on DioException catch (e) {
+      throw ApiException(
+        message: e.message ?? 'Unable to download file from server.',
+        code: _isNetworkOffline(e) ? 'OFFLINE_NETWORK_ERROR' : 'DOWNLOAD_ERROR',
+        statusCode: e.response?.statusCode,
+        isOffline: _isNetworkOffline(e),
+      );
+    }
+  }
+
   Future<Map<String, dynamic>> uploadMultipart(
     String path, {
     required String filePath,

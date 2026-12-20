@@ -110,6 +110,36 @@ void main() {
       'status': 'HELD',
     });
     expect(dep.availableHeldPaise, 2200000);
+
+    final doc = DocumentModel.fromJson(const {
+      'id': 'doc_1',
+      'category': 'TENANT_KYC',
+      'originalFilename': 'aadhaar_front.pdf',
+      'mimeType': 'application/pdf',
+      'sizeBytes': 45012,
+      'isSensitive': 1,
+      'createdAt': '2026-06-05T10:00:00Z',
+    });
+    expect(doc.fileName, 'aadhaar_front.pdf');
+    expect(doc.isSensitive, isTrue);
+
+    final ntf = NotificationModel.fromJson(const {
+      'id': 'ntf_1',
+      'title': 'Rent Bill Published',
+      'body': 'Bill ASH-202606 is due on 15 Jun 2026.',
+      'isRead': 0,
+      'createdAt': '2026-06-10T09:00:00Z',
+    });
+    expect(ntf.isRead, isFalse);
+
+    final sess = SessionModel.fromJson(const {
+      'id': 'sess_1',
+      'devicePlatform': 'ANDROID',
+      'isCurrent': true,
+      'createdAt': '2026-06-01T00:00:00Z',
+      'expiresAt': '2026-07-01T00:00:00Z',
+    });
+    expect(sess.isCurrent, isTrue);
   });
 
   testWidgets('LoginScreen renders email/phone fields and Sign In button', (tester) async {

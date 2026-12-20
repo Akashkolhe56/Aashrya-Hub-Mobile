@@ -18,6 +18,8 @@ class OwnerOperationsTab extends ConsumerStatefulWidget {
 class _OwnerOperationsTabState extends ConsumerState<OwnerOperationsTab> {
   final _aiCtrl = TextEditingController();
   String? _aiResponse;
+  String? _aiInteractionId;
+  bool _aiRequiresApproval = false;
   bool _aiBusy = false;
 
   List<TenancyModel> _pendingTenancies = const [];
@@ -42,12 +44,14 @@ class _OwnerOperationsTabState extends ConsumerState<OwnerOperationsTab> {
       final nRes = await api.get('/notifications');
       if (mounted) {
         setState(() {
-          _pendingTenancies = ((tRes['tenancies'] as List<dynamic>?) ?? const [])
-              .map((e) => TenancyModel.fromJson(e as Map<String, dynamic>))
-              .toList();
-          _notifications = ((nRes['notifications'] as List<dynamic>?) ?? const [])
-              .map((e) => NotificationModel.fromJson(e as Map<String, dynamic>))
-              .toList();
+          final rawTenancies =
+              (tRes['items'] as List<dynamic>?) ?? (tRes['tenancies'] as List<dynamic>?) ?? const [];
+          _pendingTenancies =
+              rawTenancies.map((e) => TenancyModel.fromJson(e as Map<String, dynamic>)).toList();
+          final rawNotifications =
+              (nRes['items'] as List<dynamic>?) ?? (nRes['notifications'] as List<dynamic>?) ?? const [];
+          _notifications =
+              rawNotifications.map((e) => NotificationModel.fromJson(e as Map<String, dynamic>)).toList();
         });
       }
     } catch (_) {
@@ -57,14 +61,41 @@ class _OwnerOperationsTabState extends ConsumerState<OwnerOperationsTab> {
 
   Future<void> _askAi() async {
     final q = _aiCtrl.text.trim();
-    if (q.isEmpty) return;
+    if (q.length < 2) return;
     setState(() => _aiBusy = true);
     try {
-      final res = await ref.read(apiClientProvider).post('/ai/query', data: {'query': q});
-      final interaction = (res['interaction'] as Map<String, dynamic>?) ?? const {};
+      final res = await ref.read(apiClientProvider).post('/ai/query', data: {'prompt': q});
       if (mounted) {
-        setState(() => _aiResponse = interaction['responseText'] as String?);
+        setState(() {
+          _aiResponse = res['answer'] as String?;
+          _aiInteractionId = res['interactionId'] as String?;
+          _aiRequiresApproval = res['requiresHumanApproval'] == true &&
+              (res['approvalStatus'] as String?) == 'DRAFTED';
+        });
         _aiCtrl.clear();
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _aiBusy = false);
+    }
+  }
+
+  Future<void> _reviewAiDraft(String decision) async {
+    final id = _aiInteractionId;
+    if (id == null) return;
+    setState(() => _aiBusy = true);
+    try {
+      await ref.read(apiClientProvider).post('/ai/interactions/$id/review', data: {
+        'decision': decision,
+      });
+      if (mounted) {
+        setState(() => _aiRequiresApproval = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('AI drafted action $decision.')),
+        );
       }
     } on ApiException catch (e) {
       if (mounted) {
@@ -111,6 +142,21 @@ class _OwnerOperationsTabState extends ConsumerState<OwnerOperationsTab> {
                 label: const Text('Messages'),
                 onPressed: () => context.push('/messages'),
               ),
+              ActionChip(
+                avatar: const Icon(Icons.notifications_outlined, size: 18),
+                label: const Text('Notifications'),
+                onPressed: () => context.push('/notifications'),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.support_agent_outlined, size: 18),
+                label: const Text('Support'),
+                onPressed: () => context.push('/support'),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.manage_accounts_outlined, size: 18),
+                label: const Text('Profile & Sessions'),
+                onPressed: () => context.push('/profile'),
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -149,7 +195,37 @@ class _OwnerOperationsTabState extends ConsumerState<OwnerOperationsTab> {
                         color: AppColors.tealSoft,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(_aiResponse!, style: const TextStyle(color: AppColors.navy)),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(_aiResponse!, style: const TextStyle(color: AppColors.navy)),
+                          if (_aiRequiresApproval) ...[
+                            const SizedBox(height: 10),
+                            const Text(
+                              'This drafted action requires your explicit approval before execution:',
+                              style: TextStyle(fontSize: 12, color: AppColors.slate, fontWeight: FontWeight.w600),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: FilledButton(
+                                    onPressed: _aiBusy ? null : () => _reviewAiDraft('APPROVED'),
+                                    child: const Text('Approve & Send'),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: _aiBusy ? null : () => _reviewAiDraft('REJECTED'),
+                                    child: const Text('Discard Draft'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
                 ],

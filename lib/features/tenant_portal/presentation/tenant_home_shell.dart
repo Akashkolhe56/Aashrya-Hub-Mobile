@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/utils/formatters.dart';
@@ -36,7 +37,7 @@ final tenantDepositsProvider = FutureProvider.autoDispose<List<DepositModel>>((r
 
 final tenantDocsProvider = FutureProvider.autoDispose<List<DocumentModel>>((ref) async {
   final res = await ref.read(apiClientProvider).get('/documents');
-  final raw = (res['documents'] as List<dynamic>?) ?? const [];
+  final raw = (res['items'] as List<dynamic>?) ?? (res['documents'] as List<dynamic>?) ?? const [];
   return raw.map((e) => DocumentModel.fromJson(e as Map<String, dynamic>)).toList();
 });
 
@@ -237,6 +238,21 @@ class _TenantOverviewTab extends ConsumerWidget {
                     avatar: const Icon(Icons.chat_bubble_outline, size: 18),
                     label: const Text('Messages With Owner'),
                     onPressed: () => context.push('/messages'),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.notifications_outlined, size: 18),
+                    label: const Text('Notifications'),
+                    onPressed: () => context.push('/notifications'),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.support_agent_outlined, size: 18),
+                    label: const Text('Support'),
+                    onPressed: () => context.push('/support'),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.manage_accounts_outlined, size: 18),
+                    label: const Text('Profile & Sessions'),
+                    onPressed: () => context.push('/profile'),
                   ),
                 ],
               ),
@@ -591,7 +607,33 @@ class _TenantRequestsAndDocsTab extends ConsumerWidget {
                           child: ListTile(
                             title: Text(d.fileName),
                             subtitle: Text('${d.documentCategory} · ${formatDateShort(d.createdAt)}'),
-                            trailing: d.isSensitive ? const StatusBadge(status: 'SENSITIVE') : null,
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (d.isSensitive) const StatusBadge(status: 'SENSITIVE'),
+                                const SizedBox(width: 6),
+                                const Icon(Icons.download_rounded, color: AppColors.teal),
+                              ],
+                            ),
+                            onTap: () async {
+                              try {
+                                final res = await ref
+                                    .read(apiClientProvider)
+                                    .get('/documents/${d.id}/download-url');
+                                final url = res['url'] as String?;
+                                if (url != null && url.isNotEmpty) {
+                                  final uri = Uri.tryParse(url);
+                                  if (uri != null) {
+                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                  }
+                                }
+                              } on ApiException catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(SnackBar(content: Text(e.message)));
+                                }
+                              }
+                            },
                           ),
                         ),
                       )

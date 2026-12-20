@@ -4,14 +4,17 @@ import 'package:go_router/go_router.dart';
 import '../core/providers/core_providers.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/profile_sessions_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/deposits/presentation/deposits_screen.dart';
 import '../features/expenses/presentation/owner_expenses_screen.dart';
 import '../features/maintenance/presentation/maintenance_screen.dart';
 import '../features/messages/presentation/messages_screen.dart';
+import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/owner_dashboard/presentation/owner_home_shell.dart';
 import '../features/owner_dashboard/presentation/owner_property_detail_screen.dart';
 import '../features/payment_collection/presentation/owner_rent_collection_screen.dart';
+import '../features/support/presentation/support_screen.dart';
 import '../features/tenant_portal/presentation/tenant_home_shell.dart';
 import '../features/tenant_portal/presentation/tenant_join_screen.dart';
 import '../shared/models/domain_models.dart';
@@ -112,6 +115,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/deposits',
         builder: (_, __) => const DepositsLedgerScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, __) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/support',
+        builder: (_, __) => const SupportScreen(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (_, __) => const ProfileSessionsScreen(),
       ),
     ],
   );

@@ -24,6 +24,15 @@ class AuthUser {
     this.email,
     this.phone,
     this.status = 'ACTIVE',
+    this.businessName,
+    this.city,
+    this.state,
+    this.postalCode,
+    this.address,
+    this.occupation,
+    this.permanentAddress,
+    this.emergencyContactName,
+    this.emergencyContactPhone,
   });
 
   final String id;
@@ -32,6 +41,15 @@ class AuthUser {
   final String? email;
   final String? phone;
   final String status;
+  final String? businessName;
+  final String? city;
+  final String? state;
+  final String? postalCode;
+  final String? address;
+  final String? occupation;
+  final String? permanentAddress;
+  final String? emergencyContactName;
+  final String? emergencyContactPhone;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     final profile = json['profile'] as Map<String, dynamic>?;
@@ -42,6 +60,15 @@ class AuthUser {
       email: json['email'] as String?,
       phone: json['phone'] as String?,
       status: (json['status'] as String?) ?? 'ACTIVE',
+      businessName: profile?['businessName'] as String?,
+      city: profile?['city'] as String?,
+      state: profile?['state'] as String?,
+      postalCode: profile?['postalCode'] as String?,
+      address: profile?['address'] as String?,
+      occupation: profile?['occupation'] as String?,
+      permanentAddress: profile?['permanentAddress'] as String?,
+      emergencyContactName: profile?['emergencyContactName'] as String?,
+      emergencyContactPhone: profile?['emergencyContactPhone'] as String?,
     );
   }
 
@@ -53,6 +80,15 @@ class AuthUser {
       email: email,
       phone: phone,
       status: status ?? this.status,
+      businessName: businessName,
+      city: city,
+      state: state,
+      postalCode: postalCode,
+      address: address,
+      occupation: occupation,
+      permanentAddress: permanentAddress,
+      emergencyContactName: emergencyContactName,
+      emergencyContactPhone: emergencyContactPhone,
     );
   }
 
@@ -671,6 +707,10 @@ class DocumentModel {
     required this.documentCategory,
     required this.isSensitive,
     required this.createdAt,
+    this.mimeType,
+    this.sizeBytes,
+    this.propertyId,
+    this.tenancyId,
   });
 
   final String id;
@@ -678,14 +718,22 @@ class DocumentModel {
   final String documentCategory;
   final bool isSensitive;
   final String createdAt;
+  final String? mimeType;
+  final int? sizeBytes;
+  final String? propertyId;
+  final String? tenancyId;
 
   factory DocumentModel.fromJson(Map<String, dynamic> json) {
     return DocumentModel(
       id: (json['id'] as String?) ?? '',
-      fileName: (json['fileName'] as String?) ?? '',
+      fileName: ((json['originalFilename'] ?? json['fileName']) as String?) ?? 'Document',
       documentCategory: ((json['category'] ?? json['documentCategory']) as String?) ?? '',
-      isSensitive: json['isSensitive'] == true,
+      isSensitive: json['isSensitive'] == true || json['isSensitive'] == 1,
       createdAt: (json['createdAt'] as String?) ?? '',
+      mimeType: json['mimeType'] as String?,
+      sizeBytes: (json['sizeBytes'] as num?)?.toInt(),
+      propertyId: json['propertyId'] as String?,
+      tenancyId: json['tenancyId'] as String?,
     );
   }
 }
@@ -698,6 +746,9 @@ class NotificationModel {
     required this.body,
     required this.isRead,
     required this.createdAt,
+    this.category,
+    this.entityType,
+    this.entityId,
   });
 
   final String id;
@@ -705,14 +756,89 @@ class NotificationModel {
   final String body;
   final bool isRead;
   final String createdAt;
+  final String? category;
+  final String? entityType;
+  final String? entityId;
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
     return NotificationModel(
       id: (json['id'] as String?) ?? '',
       title: (json['title'] as String?) ?? '',
       body: (json['body'] as String?) ?? '',
-      isRead: json['isRead'] == true,
+      isRead: json['isRead'] == true || json['isRead'] == 1,
       createdAt: (json['createdAt'] as String?) ?? '',
+      category: json['category'] as String?,
+      entityType: json['entityType'] as String?,
+      entityId: json['entityId'] as String?,
+    );
+  }
+}
+
+@immutable
+class SessionModel {
+  const SessionModel({
+    required this.id,
+    required this.devicePlatform,
+    required this.isCurrent,
+    required this.createdAt,
+    required this.expiresAt,
+    this.deviceName,
+    this.ipAddress,
+  });
+
+  final String id;
+  final String devicePlatform;
+  final bool isCurrent;
+  final String createdAt;
+  final String expiresAt;
+  final String? deviceName;
+  final String? ipAddress;
+
+  factory SessionModel.fromJson(Map<String, dynamic> json) {
+    return SessionModel(
+      id: (json['id'] as String?) ?? '',
+      devicePlatform: (json['devicePlatform'] as String?) ?? 'API',
+      isCurrent: json['isCurrent'] == true,
+      createdAt: (json['createdAt'] as String?) ?? '',
+      expiresAt: (json['expiresAt'] as String?) ?? '',
+      deviceName: json['deviceName'] as String?,
+      ipAddress: json['ipAddress'] as String?,
+    );
+  }
+}
+
+@immutable
+class SupportTicketModel {
+  const SupportTicketModel({
+    required this.id,
+    required this.subject,
+    required this.description,
+    required this.category,
+    required this.priority,
+    required this.status,
+    required this.createdAt,
+    this.adminNotes,
+  });
+
+  final String id;
+  final String subject;
+  final String description;
+  final String category;
+  final String priority;
+  final String status;
+  final String createdAt;
+  final String? adminNotes;
+
+  factory SupportTicketModel.fromJson(Map<String, dynamic> json) {
+    return SupportTicketModel(
+      id: (json['id'] as String?) ?? '',
+      subject: (json['subject'] as String?) ?? '',
+      description: (json['description'] as String?) ?? '',
+      category: (json['category'] as String?) ?? 'GENERAL',
+      priority: (json['priority'] as String?) ?? 'MEDIUM',
+      status: (json['status'] as String?) ?? 'OPEN',
+      createdAt: (json['createdAt'] as String?) ?? '',
+      adminNotes: json['adminNotes'] as String?,
     );
   }
 }

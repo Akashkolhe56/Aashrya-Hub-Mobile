@@ -1,6 +1,9 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../network/api_client.dart';
 import '../storage/secure_token_storage.dart';
+import '../../services/push_notification_service.dart';
 import '../../shared/models/domain_models.dart';
 
 final tokenStorageProvider = Provider<SecureTokenStorage>((ref) {
@@ -59,9 +62,32 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final res = await _api.get('/auth/me');
       final user = AuthUser.fromJson((res['user'] as Map<String, dynamic>?) ?? const {});
       state = state.copyWith(user: user, isBootstrapping: false);
+      await _registerPushTokenBestEffort();
     } catch (_) {
       await _storage.clearTokens();
       state = state.copyWith(clearUser: true, isBootstrapping: false);
+    }
+  }
+
+  String _currentPlatform() {
+    if (kIsWeb) return 'WEB';
+    if (Platform.isAndroid) return 'ANDROID';
+    if (Platform.isIOS) return 'IOS';
+    return 'API';
+  }
+
+  Future<void> _registerPushTokenBestEffort() async {
+    try {
+      final fcmToken = await PushNotificationService().initializeAndGetToken();
+      if (fcmToken == null || fcmToken.trim().length < 10) return;
+      final platform = _currentPlatform();
+      if (platform != 'ANDROID' && platform != 'IOS' && platform != 'WEB') return;
+      await _api.post('/notifications/device-tokens', data: {
+        'platform': platform,
+        'fcmToken': fcmToken.trim(),
+      });
+    } catch (_) {
+      // Push token registration is non-blocking.
     }
   }
 
@@ -69,10 +95,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String identifier,
     required String password,
   }) async {
+    final platform = _currentPlatform();
     final res = await _api.post('/auth/login', data: {
       'identifier': identifier.trim(),
       'password': password,
       'clientType': 'mobile',
+      if (platform == 'ANDROID' || platform == 'IOS') 'devicePlatform': platform,
     });
 
     final user = AuthUser.fromJson((res['user'] as Map<String, dynamic>?) ?? const {});
@@ -95,6 +123,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
     await _storage.saveTokens(accessToken: accessToken, refreshToken: refreshToken);
     state = state.copyWith(user: user, isBootstrapping: false);
+    await _registerPushTokenBestEffort();
     return user;
   }
 
@@ -103,6 +132,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String role,
     String? email,
     String? phone,
+    String? businessName,
     required String password,
   }) async {
     final hasEmail = email != null && email.trim().isNotEmpty;
@@ -111,6 +141,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       'role': role,
       if (hasEmail) 'email': email.trim(),
       if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      if (businessName != null && businessName.trim().isNotEmpty) 'businessName': businessName.trim(),
       'password': password,
       'verificationChannel': hasEmail ? 'EMAIL' : 'PHONE',
       'clientType': 'mobile',
@@ -118,6 +149,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
     final verification = res['verification'] as Map<String, dynamic>?;
     return verification?['demoOtp'] as String?;
+  }
+
+  Future<String?> resendOtp({
+    required String channel,
+    required String target,
+    String purpose = 'REGISTER',
+  }) async {
+    final res = await _api.post('/auth/otp/send', data: {
+      'targetType': channel == 'email' ? 'EMAIL' : 'PHONE',
+      'targetValue': target.trim(),
+      'purpose': purpose,
+    });
+    return res['demoOtp'] as String?;
   }
 
   Future<void> verifyOtp({
@@ -132,6 +176,30 @@ class AuthNotifier extends StateNotifier<AuthState> {
       'code': otpCode.trim(),
       'clientType': 'mobile',
     });
+  }
+
+  Future<void> refreshUserProfile() async {
+    if (state.user == null) return;
+    final res = await _api.get('/auth/me');
+    final user = AuthUser.fromJson((res['user'] as Map<String, dynamic>?) ?? const {});
+    state = state.copyWith(user: user);
+  }
+
+  Future<void> updateProfile(Map<String, dynamic> payload) async {
+    final res = await _api.patch('/auth/me/profile', data: payload);
+    final user = AuthUser.fromJson((res['user'] as Map<String, dynamic>?) ?? const {});
+    state = state.copyWith(user: user);
+  }
+
+  Future<void> logoutAllDevices() async {
+    try {
+      await _api.post('/auth/logout-all', data: const {});
+    } catch (_) {
+      // Clear tokens even if network fails.
+    } finally {
+      await _storage.clearTokens();
+      state = state.copyWith(clearUser: true, isBootstrapping: false);
+    }
   }
 
   Future<Map<String, dynamic>?> fetchSyncStatus() async {
