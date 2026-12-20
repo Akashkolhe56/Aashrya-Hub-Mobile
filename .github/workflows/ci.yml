@@ -1,4 +1,4 @@
-﻿name: Aashrya Hub Mobile CI
+name: Aashrya Hub Mobile CI
 
 on:
   push:
@@ -8,15 +8,31 @@ on:
   workflow_dispatch:
     inputs:
       api_base_url:
-        description: "Verified HTTPS API_BASE_URL for Android APK (e.g. https://your-api-domain/api/v1)"
+        description: "Verified HTTPS API_BASE_URL for release artifact (e.g. https://api.aashryahub.in/api/v1)"
+        required: true
+        default: "https://api.aashryahub.in/api/v1"
+      app_env:
+        description: "Target APP_ENV (staging or production)"
         required: false
-        default: ""
+        default: "staging"
+      enable_fcm:
+        description: "Enable Firebase Cloud Messaging (true/false)"
+        required: false
+        default: "false"
+      build_type:
+        description: "Android artifact type: apk or aab"
+        required: false
+        default: "apk"
 
 jobs:
   flutter-ci:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.24.5"
@@ -27,17 +43,54 @@ jobs:
           flutter analyze
           flutter test
 
-      - name: Build installable Android APK (manual workflow_dispatch with verified HTTPS API_BASE_URL)
-        if: github.event_name == 'workflow_dispatch' && inputs.api_base_url != ''
+      - name: Verify Android APK build
+        if: github.event_name != 'workflow_dispatch' || inputs.build_type == 'apk'
         run: |
+          API_URL="${{ inputs.api_base_url || 'https://api.aashryahub.in/api/v1' }}"
+          APP_ENV="${{ inputs.app_env || 'staging' }}"
+          ENABLE_FCM="${{ inputs.enable_fcm || 'false' }}"
           flutter build apk --release \
-            --dart-define=APP_ENV=staging \
-            --dart-define=API_BASE_URL=${{ inputs.api_base_url }} \
-            --dart-define=ENABLE_FCM=false
+            --dart-define=APP_ENV="$APP_ENV" \
+            --dart-define=API_BASE_URL="$API_URL" \
+            --dart-define=ENABLE_FCM="$ENABLE_FCM"
+
+      - name: Build Play Store AAB (manual workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'aab'
+        run: |
+          flutter build appbundle --release \
+            --dart-define=APP_ENV="${{ inputs.app_env || 'staging' }}" \
+            --dart-define=API_BASE_URL="${{ inputs.api_base_url }}" \
+            --dart-define=ENABLE_FCM="${{ inputs.enable_fcm || 'false' }}"
 
       - name: Upload Android APK artifact
-        if: github.event_name == 'workflow_dispatch' && inputs.api_base_url != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'apk'
         uses: actions/upload-artifact@v4
         with:
           name: aashrya-hub-android-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Android AAB artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'aab'
+        uses: actions/upload-artifact@v4
+        with:
+          name: aashrya-hub-android-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+
+  ios-build-verify:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.5"
+          channel: stable
+      - name: Verify iOS release build (no codesign)
+        run: |
+          API_URL="${{ inputs.api_base_url || 'https://api.aashryahub.in/api/v1' }}"
+          APP_ENV="${{ inputs.app_env || 'staging' }}"
+          ENABLE_FCM="${{ inputs.enable_fcm || 'false' }}"
+          flutter pub get
+          flutter build ios --release --no-codesign \
+            --dart-define=APP_ENV="$APP_ENV" \
+            --dart-define=API_BASE_URL="$API_URL" \
+            --dart-define=ENABLE_FCM="$ENABLE_FCM"
