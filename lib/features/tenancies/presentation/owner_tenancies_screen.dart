@@ -6,7 +6,6 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/domain_models.dart';
 import '../../../shared/widgets/app_widgets.dart';
-import '../../../theme/app_theme.dart';
 
 final ownerTenanciesProvider =
     FutureProvider.autoDispose.family<List<TenancyModel>, String>((ref, statusFilter) async {
