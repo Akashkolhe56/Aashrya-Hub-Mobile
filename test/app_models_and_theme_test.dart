@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aashrya_hub_mobile/core/network/api_client.dart';
 import 'package:aashrya_hub_mobile/core/utils/formatters.dart';
+import 'package:aashrya_hub_mobile/features/admin/presentation/admin_login_screen.dart';
 import 'package:aashrya_hub_mobile/features/auth/presentation/login_screen.dart';
+import 'package:aashrya_hub_mobile/features/auth/presentation/register_screen.dart';
 import 'package:aashrya_hub_mobile/shared/models/domain_models.dart';
 import 'package:aashrya_hub_mobile/shared/widgets/app_widgets.dart';
 import 'package:aashrya_hub_mobile/theme/app_theme.dart';
@@ -222,5 +224,34 @@ void main() {
     expect(find.text('Backend Unavailable (Offline)'), findsOneWidget);
     await tester.tap(find.text('Retry').last);
     expect(retried, isTrue);
+  });
+
+  testWidgets('RegisterScreen exposes only Owner and Tenant roles and AdminLoginScreen is isolated', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const RegisterScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Property Owner'), findsOneWidget);
+    expect(find.text('Tenant'), findsOneWidget);
+    expect(find.text('Super Admin'), findsNothing);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: const AdminLoginScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Super Admin Sign In'), findsOneWidget);
+    expect(find.text('RESTRICTED PLATFORM CONSOLE'), findsOneWidget);
   });
 }

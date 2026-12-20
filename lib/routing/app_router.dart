@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../features/admin/presentation/admin_home_shell.dart';
+import '../features/admin/presentation/admin_login_screen.dart';
 import '../features/bills/presentation/bill_detail_screen.dart';
 import '../features/bills/presentation/electricity_meters_screen.dart';
 import '../features/documents/presentation/owner_documents_screen.dart';
@@ -48,21 +50,26 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       final user = authState.user;
       final loc = state.matchedLocation;
-      final isAuthRoute = loc == '/login' || loc == '/register' || loc == '/forgot-password' || loc == '/boot';
+      final isAuthRoute =
+          loc == '/login' || loc == '/register' || loc == '/forgot-password' || loc == '/admin-login' || loc == '/boot';
 
       if (user == null) {
         return isAuthRoute && loc != '/boot' ? null : '/login';
       }
 
       if (isAuthRoute) {
+        if (user.role == UserRole.superAdmin) return '/admin';
         return user.role == UserRole.owner ? '/owner' : '/tenant';
       }
 
+      if (loc.startsWith('/admin') && user.role != UserRole.superAdmin) {
+        return user.role == UserRole.owner ? '/owner' : '/tenant';
+      }
       if (loc.startsWith('/owner') && user.role != UserRole.owner) {
-        return '/tenant';
+        return user.role == UserRole.superAdmin ? '/admin' : '/tenant';
       }
       if (loc.startsWith('/tenant') && user.role != UserRole.tenant) {
-        return '/owner';
+        return user.role == UserRole.superAdmin ? '/admin' : '/owner';
       }
 
       return null;
@@ -83,6 +90,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/forgot-password',
         builder: (_, __) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: '/admin-login',
+        builder: (_, __) => const AdminLoginScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (_, __) => const AdminHomeShell(),
       ),
       GoRoute(
         path: '/owner',

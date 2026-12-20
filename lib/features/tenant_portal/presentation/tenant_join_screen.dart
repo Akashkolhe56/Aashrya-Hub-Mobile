@@ -16,6 +16,11 @@ class TenantJoinScreen extends ConsumerStatefulWidget {
 
 class _TenantJoinScreenState extends ConsumerState<TenantJoinScreen> {
   final _codeCtrl = TextEditingController();
+  final _joiningDateCtrl = TextEditingController(
+    text: DateTime.now().toIso8601String().substring(0, 10),
+  );
+  final _occupantsCtrl = TextEditingController(text: '1');
+  final _notesCtrl = TextEditingController();
   Map<String, dynamic>? _preview;
   bool _busy = false;
   String? _error;
@@ -23,10 +28,17 @@ class _TenantJoinScreenState extends ConsumerState<TenantJoinScreen> {
   @override
   void dispose() {
     _codeCtrl.dispose();
+    _joiningDateCtrl.dispose();
+    _occupantsCtrl.dispose();
+    _notesCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _lookup() async {
+    if (_codeCtrl.text.trim().isEmpty) {
+      setState(() => _error = 'Enter the Invitation ID shared by your Property Owner.');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -49,6 +61,11 @@ class _TenantJoinScreenState extends ConsumerState<TenantJoinScreen> {
   }
 
   Future<void> _submitJoin() async {
+    final occupants = int.tryParse(_occupantsCtrl.text.trim()) ?? 1;
+    if (occupants < 1) {
+      setState(() => _error = 'Occupants count must be at least 1.');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -56,13 +73,16 @@ class _TenantJoinScreenState extends ConsumerState<TenantJoinScreen> {
     try {
       await ref.read(apiClientProvider).post('/invitations/join', data: {
         'invitationCode': _codeCtrl.text.trim(),
-        'joiningDate': DateTime.now().toIso8601String().substring(0, 10),
-        'occupantsCount': 1,
+        'joiningDate': _joiningDateCtrl.text.trim(),
+        'occupantsCount': occupants,
+        if (_notesCtrl.text.trim().isNotEmpty) 'notes': _notesCtrl.text.trim(),
       });
       ref.invalidate(tenantTenanciesProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Joining request submitted to Owner!')),
+          const SnackBar(
+            content: Text('Joining request submitted. Upload your KYC documents next for Owner approval.'),
+          ),
         );
         context.go('/tenant');
       }
@@ -104,7 +124,7 @@ class _TenantJoinScreenState extends ConsumerState<TenantJoinScreen> {
                     const SizedBox(height: 12),
                     FilledButton(
                       onPressed: _busy ? null : _lookup,
-                      child: const Text('Verify Invitation'),
+                      child: Text(_busy && _preview == null ? 'Checking…' : 'Verify Invitation'),
                     ),
                   ],
                 ),
@@ -123,18 +143,55 @@ class _TenantJoinScreenState extends ConsumerState<TenantJoinScreen> {
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 4),
-                      Text('Unit ${((unit['unitCode'] ?? unit['unitNumber']) as String?) ?? ''}'),
+                      Text(
+                        '${prop['city'] ?? ''} · Unit ${((unit['unitCode'] ?? unit['unitNumber']) as String?) ?? ''}',
+                        style: const TextStyle(color: AppColors.slate),
+                      ),
                       const SizedBox(height: 8),
                       Text(
-                        'Rent: ${formatInrFromPaise((unit['monthlyRentPaise'] as num?)?.toInt())}',
+                        'Monthly Rent: ${formatInrFromPaise((unit['monthlyRentPaise'] as num?)?.toInt())}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       Text(
-                        'Deposit: ${formatInrFromPaise((unit['securityDepositPaise'] as num?)?.toInt())}',
+                        'Security Deposit: ${formatInrFromPaise((unit['securityDepositPaise'] as num?)?.toInt())}',
+                      ),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: _joiningDateCtrl,
+                        readOnly: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Preferred Joining Date',
+                          suffixIcon: Icon(Icons.calendar_today_outlined),
+                        ),
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: DateTime.tryParse(_joiningDateCtrl.text) ?? DateTime.now(),
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2035),
+                          );
+                          if (picked != null && mounted) {
+                            setState(() {
+                              _joiningDateCtrl.text = picked.toIso8601String().substring(0, 10);
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _occupantsCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Number of Occupants'),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _notesCtrl,
+                        decoration: const InputDecoration(labelText: 'Notes for Owner (Optional)'),
                       ),
                       const SizedBox(height: 16),
                       FilledButton(
                         onPressed: _busy ? null : _submitJoin,
-                        child: const Text('Submit Joining Request'),
+                        child: Text(_busy ? 'Submitting…' : 'Submit Joining Request'),
                       ),
                     ],
                   ),

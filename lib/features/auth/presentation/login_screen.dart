@@ -136,6 +136,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onPressed: () => context.push('/register'),
                 child: const Text('Create Owner or Tenant Account'),
               ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => context.push('/admin-login'),
+                child: const Text(
+                  'Private Admin Access',
+                  style: TextStyle(color: AppColors.slate, fontSize: 12),
+                ),
+              ),
             ],
           ),
         ),

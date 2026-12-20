@@ -127,6 +127,40 @@ class AuthNotifier extends StateNotifier<AuthState> {
     return user;
   }
 
+  Future<AuthUser> loginAdmin({
+    required String email,
+    required String password,
+  }) async {
+    final res = await _api.post('/admin/auth/login', data: {
+      'email': email.trim().toLowerCase(),
+      'password': password,
+      'clientType': 'mobile',
+      'deviceName': 'Aashrya Mobile Admin Console',
+    });
+
+    final user = AuthUser.fromJson((res['user'] as Map<String, dynamic>?) ?? const {});
+    if (user.role != UserRole.superAdmin) {
+      throw ApiException(
+        message: 'Private Super Admin role required.',
+        code: 'ROLE_FORBIDDEN',
+        statusCode: 403,
+      );
+    }
+
+    final accessToken = res['accessToken'] as String?;
+    final refreshToken = res['refreshToken'] as String?;
+    if (accessToken == null || refreshToken == null) {
+      throw ApiException(
+        message: 'Authentication tokens missing from server response.',
+        code: 'INVALID_AUTH_PAYLOAD',
+      );
+    }
+
+    await _storage.saveTokens(accessToken: accessToken, refreshToken: refreshToken);
+    state = state.copyWith(user: user, isBootstrapping: false);
+    return user;
+  }
+
   Future<String?> register({
     required String fullName,
     required String role,
