@@ -13,3 +13,4 @@
 }
 -dontwarn java.lang.invoke.StringConcatFactory
 -dontwarn javax.annotation.**
+-dontwarn com.google.android.play.core.**
