@@ -45,7 +45,8 @@ class _OwnerHomeShellState extends ConsumerState<OwnerHomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(authNotifierProvider).user;
+    final authState = ref.watch(authNotifierProvider);
+    final user = authState.user;
     final isOffline = ref.watch(isOfflineProvider);
 
     const pages = [
@@ -95,7 +96,14 @@ class _OwnerHomeShellState extends ConsumerState<OwnerHomeShell> {
       body: SafeArea(
         child: Column(
           children: [
-            if (isOffline)
+            if (authState.isPreviewMode)
+              PreviewModeBanner(
+                onSwitchRole: () {
+                  ref.read(authNotifierProvider.notifier).startLocalPreview(UserRole.tenant);
+                },
+                onExit: () => ref.read(authNotifierProvider.notifier).logout(),
+              ),
+            if (isOffline && !authState.isPreviewMode)
               OfflineBanner(
                 onRetry: () {
                   ref.invalidate(ownerOverviewProvider(null));

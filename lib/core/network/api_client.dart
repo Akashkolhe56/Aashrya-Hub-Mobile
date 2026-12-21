@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:dio/dio.dart';
 import '../../config/app_config.dart';
+import '../preview/local_preview_store.dart';
 import '../storage/secure_token_storage.dart';
 
 class ApiException implements Exception {
@@ -136,26 +137,44 @@ class ApiClient {
   }
 
   Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) async {
+    if (AppConfig.allowLocalPreview && LocalPreviewStore.instance.isActive) {
+      return LocalPreviewStore.instance.handle('GET', path, query: query);
+    }
     return _unwrap(() => _dio.get<Map<String, dynamic>>(path, queryParameters: query));
   }
 
   Future<Map<String, dynamic>> post(String path, {Object? data}) async {
+    if (AppConfig.allowLocalPreview && LocalPreviewStore.instance.isActive) {
+      return LocalPreviewStore.instance.handle('POST', path, data: data);
+    }
     return _unwrap(() => _dio.post<Map<String, dynamic>>(path, data: data ?? const {}));
   }
 
   Future<Map<String, dynamic>> patch(String path, {Object? data}) async {
+    if (AppConfig.allowLocalPreview && LocalPreviewStore.instance.isActive) {
+      return LocalPreviewStore.instance.handle('PATCH', path, data: data);
+    }
     return _unwrap(() => _dio.patch<Map<String, dynamic>>(path, data: data ?? const {}));
   }
 
   Future<Map<String, dynamic>> put(String path, {Object? data}) async {
+    if (AppConfig.allowLocalPreview && LocalPreviewStore.instance.isActive) {
+      return LocalPreviewStore.instance.handle('PUT', path, data: data);
+    }
     return _unwrap(() => _dio.put<Map<String, dynamic>>(path, data: data ?? const {}));
   }
 
   Future<Map<String, dynamic>> delete(String path) async {
+    if (AppConfig.allowLocalPreview && LocalPreviewStore.instance.isActive) {
+      return LocalPreviewStore.instance.handle('DELETE', path);
+    }
     return _unwrap(() => _dio.delete<Map<String, dynamic>>(path));
   }
 
   Future<List<int>> getBytes(String path, {Map<String, dynamic>? query}) async {
+    if (AppConfig.allowLocalPreview && LocalPreviewStore.instance.isActive) {
+      return LocalPreviewStore.instance.handleBytes(path);
+    }
     try {
       final response = await _dio.get<List<int>>(
         path,
@@ -179,6 +198,13 @@ class ApiClient {
     required String fileName,
     required Map<String, String> fields,
   }) async {
+    if (AppConfig.allowLocalPreview && LocalPreviewStore.instance.isActive) {
+      return LocalPreviewStore.instance.handle(
+        'POST',
+        path,
+        data: {...fields, 'fileName': fileName},
+      );
+    }
     final formData = FormData.fromMap({
       ...fields,
       'file': await MultipartFile.fromFile(filePath, filename: fileName),

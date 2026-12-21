@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:aashrya_hub_mobile/config/app_config.dart';
 import 'package:aashrya_hub_mobile/core/network/api_client.dart';
+import 'package:aashrya_hub_mobile/core/preview/local_preview_store.dart';
 import 'package:aashrya_hub_mobile/core/utils/formatters.dart';
 import 'package:aashrya_hub_mobile/features/admin/presentation/admin_login_screen.dart';
 import 'package:aashrya_hub_mobile/features/auth/presentation/login_screen.dart';
@@ -253,5 +255,31 @@ void main() {
 
     expect(find.text('Super Admin Sign In'), findsOneWidget);
     expect(find.text('RESTRICTED PLATFORM CONSOLE'), findsOneWidget);
+  });
+
+  test('LocalPreviewStore serves Owner and Tenant preview workflows when non-production', () async {
+    expect(AppConfig.allowLocalPreview, isTrue);
+
+    LocalPreviewStore.instance.startPreview(UserRole.owner);
+    final overview = await LocalPreviewStore.instance.handle('GET', '/properties/portfolio/overview');
+    expect(overview['totalProperties'], 3);
+
+    final createdProp = await LocalPreviewStore.instance.handle('POST', '/properties', data: {
+      'category': 'RESIDENTIAL',
+      'propertySubtype': 'PG',
+      'name': 'Preview Villa',
+      'addressLine1': 'Road 4',
+      'city': 'Pune',
+      'state': 'Maharashtra',
+      'postalCode': '411001',
+    });
+    expect((createdProp['property'] as Map)['name'], 'Preview Villa');
+
+    LocalPreviewStore.instance.startPreview(UserRole.tenant);
+    final myBills = await LocalPreviewStore.instance.handle('GET', '/bills/my');
+    expect((myBills['bills'] as List).isNotEmpty, isTrue);
+
+    LocalPreviewStore.instance.exitPreview();
+    expect(LocalPreviewStore.instance.isActive, isFalse);
   });
 }

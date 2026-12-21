@@ -20,7 +20,7 @@ on:
         required: false
         default: "false"
       build_type:
-        description: "Android artifact type: apk or aab"
+        description: "Android artifact type: debug, apk, or aab"
         required: false
         default: "apk"
 
@@ -54,6 +54,21 @@ jobs:
             --dart-define=APP_ENV=staging \
             --dart-define=API_BASE_URL=https://api.aashryahub.in/api/v1 \
             --dart-define=ENABLE_FCM=false
+
+      - name: Build Android Debug APK (manual workflow_dispatch)
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'debug'
+        run: |
+          flutter build apk --debug \
+            --dart-define=APP_ENV=development \
+            --dart-define=API_BASE_URL="${{ inputs.api_base_url || 'http://127.0.0.1:4000/api/v1' }}" \
+            --dart-define=ENABLE_FCM=false
+
+      - name: Upload Android Debug APK artifact
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'debug'
+        uses: actions/upload-artifact@v4
+        with:
+          name: aashrya-hub-android-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
 
       - name: Build Android APK (manual workflow_dispatch)
         if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'apk'

@@ -14,6 +14,9 @@ class AppConfig {
     defaultValue: 'development',
   );
 
+  /// Local preview/demo mode is strictly disabled in production builds.
+  static const bool allowLocalPreview = appEnv != 'production';
+
   /// Android emulator localhost alias defaults to 10.0.2.2:4000.
   /// Pass production HTTPS API domain via --dart-define-from-file in release builds.
   static const String apiBaseUrl = String.fromEnvironment(

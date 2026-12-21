@@ -90,6 +90,48 @@ class OfflineBanner extends StatelessWidget {
   }
 }
 
+class PreviewModeBanner extends StatelessWidget {
+  const PreviewModeBanner({
+    required this.onSwitchRole,
+    required this.onExit,
+    super.key,
+  });
+
+  final VoidCallback onSwitchRole;
+  final VoidCallback onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      color: const Color(0xFFFFFBEB),
+      child: Row(
+        children: [
+          const Icon(Icons.science_outlined, size: 18, color: AppColors.warning),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Local Preview Mode (Offline Sample Data · Real Payments Disabled)',
+              style: TextStyle(color: AppColors.navy, fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton(
+            onPressed: onSwitchRole,
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            child: const Text('Switch Role'),
+          ),
+          TextButton(
+            onPressed: onExit,
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            child: const Text('Exit'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class KpiCard extends StatelessWidget {
   const KpiCard({
     required this.label,

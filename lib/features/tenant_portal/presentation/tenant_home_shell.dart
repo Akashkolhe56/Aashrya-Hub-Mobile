@@ -60,6 +60,7 @@ class _TenantHomeShellState extends ConsumerState<TenantHomeShell> {
       _TenantRequestsAndDocsTab(),
     ];
 
+    final authState = ref.watch(authNotifierProvider);
     final isOffline = ref.watch(isOfflineProvider);
 
     return Scaffold(
@@ -92,7 +93,14 @@ class _TenantHomeShellState extends ConsumerState<TenantHomeShell> {
       body: SafeArea(
         child: Column(
           children: [
-            if (isOffline)
+            if (authState.isPreviewMode)
+              PreviewModeBanner(
+                onSwitchRole: () {
+                  ref.read(authNotifierProvider.notifier).startLocalPreview(UserRole.owner);
+                },
+                onExit: () => ref.read(authNotifierProvider.notifier).logout(),
+              ),
+            if (isOffline && !authState.isPreviewMode)
               OfflineBanner(
                 onRetry: () {
                   ref.invalidate(tenantTenanciesProvider);

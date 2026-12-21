@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../shared/models/domain_models.dart';
 import '../../../theme/app_theme.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -136,6 +138,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 onPressed: () => context.push('/register'),
                 child: const Text('Create Owner or Tenant Account'),
               ),
+              if (AppConfig.allowLocalPreview) ...[
+                const SizedBox(height: 16),
+                const Divider(),
+                const SizedBox(height: 10),
+                const Text(
+                  'Local UI Preview (No Server Required)',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.slate, fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => ref.read(authNotifierProvider.notifier).startLocalPreview(UserRole.owner),
+                        child: const Text('Owner Preview'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => ref.read(authNotifierProvider.notifier).startLocalPreview(UserRole.tenant),
+                        child: const Text('Tenant Preview'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => context.push('/admin-login'),

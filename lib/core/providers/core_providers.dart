@@ -1,7 +1,9 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../config/app_config.dart';
 import '../network/api_client.dart';
+import '../preview/local_preview_store.dart';
 import '../storage/secure_token_storage.dart';
 import '../../services/push_notification_service.dart';
 import '../../shared/models/domain_models.dart';
@@ -25,10 +27,12 @@ class AuthState {
   const AuthState({
     this.user,
     this.isBootstrapping = true,
+    this.isPreviewMode = false,
   });
 
   final AuthUser? user;
   final bool isBootstrapping;
+  final bool isPreviewMode;
 
   bool get isAuthenticated => user != null;
 
@@ -36,10 +40,12 @@ class AuthState {
     AuthUser? user,
     bool clearUser = false,
     bool? isBootstrapping,
+    bool? isPreviewMode,
   }) {
     return AuthState(
       user: clearUser ? null : (user ?? this.user),
       isBootstrapping: isBootstrapping ?? this.isBootstrapping,
+      isPreviewMode: isPreviewMode ?? this.isPreviewMode,
     );
   }
 }
@@ -225,14 +231,33 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(user: user);
   }
 
+  Future<void> startLocalPreview(UserRole role) async {
+    if (!AppConfig.allowLocalPreview) {
+      throw ApiException(
+        message: 'Local preview mode is disabled in production builds.',
+        code: 'PREVIEW_DISABLED',
+        statusCode: 403,
+      );
+    }
+    LocalPreviewStore.instance.startPreview(role);
+    final res = await LocalPreviewStore.instance.handle('GET', '/auth/me');
+    final user = AuthUser.fromJson((res['user'] as Map<String, dynamic>?) ?? const {});
+    state = state.copyWith(user: user, isBootstrapping: false, isPreviewMode: true);
+  }
+
   Future<void> logoutAllDevices() async {
+    if (state.isPreviewMode) {
+      LocalPreviewStore.instance.exitPreview();
+      state = state.copyWith(clearUser: true, isBootstrapping: false, isPreviewMode: false);
+      return;
+    }
     try {
       await _api.post('/auth/logout-all', data: const {});
     } catch (_) {
       // Clear tokens even if network fails.
     } finally {
       await _storage.clearTokens();
-      state = state.copyWith(clearUser: true, isBootstrapping: false);
+      state = state.copyWith(clearUser: true, isBootstrapping: false, isPreviewMode: false);
     }
   }
 
@@ -246,13 +271,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
+    if (state.isPreviewMode) {
+      LocalPreviewStore.instance.exitPreview();
+      state = state.copyWith(clearUser: true, isBootstrapping: false, isPreviewMode: false);
+      return;
+    }
     try {
       await _api.post('/auth/logout', data: const {});
     } catch (_) {
       // Ignore network errors while revoking local session credentials.
     } finally {
       await _storage.clearTokens();
-      state = state.copyWith(clearUser: true, isBootstrapping: false);
+      state = state.copyWith(clearUser: true, isBootstrapping: false, isPreviewMode: false);
     }
   }
 }
